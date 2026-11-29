@@ -3,13 +3,16 @@ message: "If you use this software, please cite it as below."
 title: "argus-autonomy: wildfire detection, confirmation and response for a single UAV"
 type: software
 version: 2.3.0
-date-released: 2026-11-30
+date-released: 2026-11-29
 license: Apache-2.0
 doi: 10.5281/zenodo.23326083
 identifiers:
   - type: doi
     value: 10.5281/zenodo.23326083
     description: Concept DOI, all versions
+  - type: doi
+    value: 10.5281/zenodo.24663828
+    description: Version 2.3.0
   - type: doi
     value: 10.5281/zenodo.24189684
     description: Version 2.1.0
