@@ -1,3 +1,16 @@
+# Releasing v2.3.0
+
+A results release: v2.3 (targeted observation, not adopted). It also carries v2.1.1, which was merged but never tagged.
+
+1. **Merge** pull request #14 (`design/v2.2-v2.3-drafts` → `main`) with a merge commit, not a squash or rebase. The protocol commit 4c0f9b8 and the deviation commit b26ed65 must stay in `main`'s history, because they are the pre-registration record.
+2. **Check the date** in `CITATION.cff` (`date-released`) and correct it if the release happens on another day.
+3. **Release:** *Releases → Draft a new release*, tag `v2.3.0` on `main`, title "v2.3.0 — where the drone looks: a pre-registered negative result". Zenodo archives it under the concept DOI 10.5281/zenodo.23326083.
+4. **Close the loop:** once Zenodo has minted the version DOI, add it to `CITATION.cff` (`doi:` and `identifiers`) and to the README's Citation section. Do not cut another release for this.
+
+The v2.2 draft protocol (fraternal twin) lives on its own branch, `design/v2.2-fraternal-twin`, and is not part of this release.
+
+---
+
 # Releasing v2.1.1
 
 A correction release: statistics only, no change to code that produces results.

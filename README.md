@@ -184,13 +184,40 @@ Eight expectations were committed before the held-out run; all eight held. At +3
 | Planner | Expected information gain *G(c)* = Σ over the footprint of the mutual information I(X;Z); flies to argmax *G(c)* / (travel ticks + τ) | [`planners.py`](src/argus_autonomy/planners.py) |
 | Safety | Geodesic routing around the no-fly zone (no corner cutting). Waypoints are accepted only if the drone can still reach base with reserve; return-to-base is forced when the margin runs out | [`safety.py`](src/argus_autonomy/safety.py) |
 
+## v2.3: should the filter choose where the drone looks? (not adopted)
+
+During tracking the drone looks at the front in a fixed sequence (bearing 37° + 100° per look). v2.3 asks whether the filter should choose instead ([`docs/design/v2.3-targeted-observation.md`](docs/design/v2.3-targeted-observation.md)). Four arms run v2.1's joint filter unchanged and differ only in how each look is chosen:
+
+- **B:** the fixed sequence;
+- **R:** random looks;
+- **H:** always the head of the fire;
+- **T:** a linear ETKF selector that maximises the predicted reduction of the 30-min forecast variance (Bishop et al. 2001).
+
+**A feasibility finding came first.** In about three quarters of scenarios the 300 m footprint covers the whole front for most of the tracking window, so the look direction cannot matter there. The tests therefore use the 27 % of scenarios in which the fire outgrows the footprint (95 % CI 23–31 %).
+
+Seven expectations were committed before the held-out run (commit 4c0f9b8; one documented deviation, D1, before the restart); four held. At +30 min over 150 such scenarios:
+
+| pair | wins : losses | p (one-sided) | median reduction [95 % CI] |
+|---|---|---|---|
+| T vs B | 75 : 75 | 0.53 | +4.9 % [−2.4, +11.9] |
+| T vs H | 69 : 81 | 0.86 | −5.8 % [−19.2, +0.8] |
+| T vs R | 74 : 76 | 0.60 | −4.9 % [−14.1, +2.7] |
+| R vs B | 72 : 78 | 0.72 | +9.4 % [+1.5, +16.3] |
+
+- **The selector is not adopted; the fixed sequence stays.**
+- Where the look can matter, it matters a lot: the realised error across 12 candidate looks spreads by a median of 1.4 ha. The selector predicts a spread about seven times smaller and ranks the candidates only weakly (median Spearman ρ 0.15, above chance in 38 of 50 scenarios).
+- Screening on 26 scenarios had shown T beating B 18 : 8. The held-out tie is the more reliable number.
+- H beat B 87 : 63 (p = 0.03), but only as one of ten reported, untested comparisons. It is a hypothesis for a later version, not a result.
+
+Full tables and disclosures (an accidental interim look, a resumed run): [`results/v23_heldout.md`](results/v23_heldout.md).
+
 The [technical report](docs/report/report.pdf) gives the equations, the experimental protocol and the failure analysis for v1.0–v1.1 in full. Later versions are documented in their design documents under [`docs/design/`](docs/design/), each with its pre-registered protocol and results.
 
 ## Run it
 
 ```bash
 pip install -e ".[dev]"          # Python ≥ 3.10; numpy, scipy (+ matplotlib, imageio for figures)
-pytest -q                        # 109 tests: Bayes update, regression invariants, geofence, RTB, first passage, v2.0 layers, v2.1 Rothermel/level set/EnKF
+pytest -q                        # 117 tests: Bayes update, regression invariants, geofence, RTB, first passage, v2.0 layers, v2.1 Rothermel/level set/EnKF, v2.3 selector
 
 argus-demo --planner info-rate --seed 47 --gif mission.gif
 argus-demo --planner prior-lawnmower --condition degraded-prior --seed 68
@@ -212,6 +239,10 @@ python experiments/run_sweep.py --split heldout && (cd experiments && python ana
 
 # v2.1: assimilation and regime signal (about 90 min on 2 cores)
 (cd experiments && python v21.py heldout && python v21.py report)
+
+# v2.3: where the drone looks (about 4 h on 2 cores, most of it the E60 diagnostic)
+python experiments/v23.py scan --range 23100 23700
+python experiments/v23.py heldout && python experiments/v23.py e60 && python experiments/v23.py report
 ```
 
 Every number in this README and in the report comes from the files these scripts write. Results are deterministic for a given seed.
@@ -222,6 +253,7 @@ Every number in this README and in the report comes from the files these scripts
 - **Independent per-cell sensor noise; illustrative sensor and decoy numbers.** v1.1 models persistent decoys, but the class-conditional sensor rates and the decoy mix are assumptions, not measurements. The results describe the method's behaviour, not field performance.
 - **Toy fire model in v1.x–v2.0.** The 25 m automaton is not Rothermel/FARSITE, and its spread parameters are not fitted to real fire data. v2.1's front world uses Rothermel and FARSITE's wavelet, but it is still a twin experiment: no spotting, crowning or fire–atmosphere coupling, and nothing in it is fitted to real fires.
 - **Simple safety monitor.** It is a checkable runtime invariant on a grid, not a formal reachability guarantee for continuous dynamics.
+- **No flight dynamics in v2.3.** Each look is a jump to the planned point within the 5-min cycle, the drone always finds the fire edge, and smoke never hides it. The look-selection result holds for that idealised sensor.
 - **One vehicle and a greedy one-step planner.** There is no multi-step lookahead and no multi-UAV coordination.
 - **One fire per scenario, static decoys.** Several simultaneous fires and moving heat sources are out of scope.
 - **Suppression is a feasibility model, not a simulation.** Its fire growth, water demand and airframe are closed-form with stated assumption ranges, and the airframe is deliberately optimistic. Airspace, BVLOS authorisation and deconfliction with manned firefighting aircraft are not modelled.
@@ -235,7 +267,7 @@ See [`CITATION.cff`](CITATION.cff). Releases are archived on Zenodo:
 - v2.0.0: [10.5281/zenodo.23496556](https://doi.org/10.5281/zenodo.23496556)
 - v1.1.0: [10.5281/zenodo.23438763](https://doi.org/10.5281/zenodo.23438763)
 
-Cite the version DOI when a result must be reproducible; the numbers in this README belong to v2.1.1.
+Cite the version DOI when a result must be reproducible; the numbers in this README belong to v2.3.0. v2.1.1 (scenario-level statistics for v2.1) was merged but never tagged; v2.3.0 is the first release that contains it.
 
 ## License
 
