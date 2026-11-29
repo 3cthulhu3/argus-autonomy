@@ -249,27 +249,48 @@ def frp_density_log(psi: np.ndarray, i_b: np.ndarray, drone: np.ndarray, fc: Fro
 
 
 def observe(world: World, t: float, k_obs: int, d: DroneConfig, rng, full: bool = False) -> Obs:
+    """v2.1 observation: the drone on the true front at bearing 37 deg + 100 deg * k_obs about
+    the true fire's centroid (``full``: the whole mapped perimeter, no wind or FRP)."""
+    fc = world.cfg.front
+    psi = world.truth[round(t, 6)]
+    pts = front_points(psi, fc)
+    if full:
+        sel = pts
+        if len(sel) > d.max_points:
+            sel = sel[np.linspace(0, len(sel) - 1, d.max_points).round().astype(int)]
+        sel = sel + rng.normal(0, d.pos_sd_m, sel.shape)
+        return Obs(t, sel, None, None, None, None)
+    x, y = cell_xy(fc)
+    inside = psi < 0
+    cx, cy = x[inside].mean(), y[inside].mean()
+    bearing = np.radians(37.0) + k_obs * np.radians(100.0)
+    ang = np.arctan2(pts[:, 1] - cy, pts[:, 0] - cx)
+    j = int(np.argmin(np.abs(np.angle(np.exp(1j * (ang - bearing))))))
+    return observe_from(world, t, pts[j], d, rng)
+
+
+def observe_at(world: World, t: float, plan_xy, d: DroneConfig, rng) -> Obs:
+    """v2.3: the drone flies to a planned position and observes from the nearest point of the
+    true front (it finds the fire edge once it is near it). Operators as in ``observe``."""
+    psi = world.truth[round(t, 6)]
+    pts = front_points(psi, world.cfg.front)
+    plan = np.asarray(plan_xy, float)
+    j = int(np.argmin(np.hypot(pts[:, 0] - plan[0], pts[:, 1] - plan[1])))
+    return observe_from(world, t, pts[j], d, rng)
+
+
+def observe_from(world: World, t: float, drone: np.ndarray, d: DroneConfig, rng) -> Obs:
+    """Perimeter points in the footprint, local wind and FRP per metre, seen from ``drone``.
+    The order of random draws is that of v2.1 (points, wind, FRP)."""
     fc = world.cfg.front
     psi = world.truth[round(t, 6)]
     pts = front_points(psi, fc)
     x, y = cell_xy(fc)
-    if full:
-        sel = pts
-        drone, mask = None, None
-    else:
-        inside = psi < 0
-        cx, cy = x[inside].mean(), y[inside].mean()
-        bearing = np.radians(37.0) + k_obs * np.radians(100.0)
-        ang = np.arctan2(pts[:, 1] - cy, pts[:, 0] - cx)
-        j = int(np.argmin(np.abs(np.angle(np.exp(1j * (ang - bearing))))))
-        drone = pts[j]
-        mask = np.hypot(x - drone[0], y - drone[1]) <= d.footprint_m
-        sel = pts[np.hypot(pts[:, 0] - drone[0], pts[:, 1] - drone[1]) <= d.footprint_m]
+    mask = np.hypot(x - drone[0], y - drone[1]) <= d.footprint_m
+    sel = pts[np.hypot(pts[:, 0] - drone[0], pts[:, 1] - drone[1]) <= d.footprint_m]
     if len(sel) > d.max_points:
         sel = sel[np.linspace(0, len(sel) - 1, d.max_points).round().astype(int)]
     sel = sel + rng.normal(0, d.pos_sd_m, sel.shape)
-    if full:
-        return Obs(t, sel, None, None, None, None)
     # local wind at the drone
     r = int(np.clip(round(-drone[1] / fc.cell_m), 0, fc.n - 1))
     c = int(np.clip(round(drone[0] / fc.cell_m), 0, fc.n - 1))
@@ -602,4 +623,5 @@ def _score_issue(rec, meth, tc, ens, model, world, cfg):
 
 __all__ = ["DroneConfig", "Ensemble", "ExperimentConfig", "FilterConfig", "FrontBrief", "METHODS", "Obs",
            "World", "WorldConfig", "analysis", "front_brief", "gaspari_cohn", "head_nc", "make_world", "observe",
+           "observe_at", "observe_from",
            "perimeter_sdf", "prior_ensemble", "run_scenario", "truth_nc"]
