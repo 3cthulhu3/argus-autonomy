@@ -70,8 +70,21 @@ def load(path: Path) -> list[dict]:
     return rows
 
 
+def _compact(path: Path) -> list[dict]:
+    """Rewrite ``path`` with its complete rows. A killed run leaves a truncated gzip member;
+    appending after it would make every later row unreadable."""
+    rows = load(path)
+    if path.exists():
+        tmp = path.with_suffix(".tmp")
+        with gzip.open(tmp, "wt") as fh:
+            for r in rows:
+                fh.write(json.dumps(r, default=_json) + "\n")
+        tmp.replace(path)
+    return rows
+
+
 def _append(path: Path, fn, jobs, workers: int = 2):
-    done = {r["seed"] for r in load(path)}
+    done = {r["seed"] for r in _compact(path)}
     todo = [j for j in jobs if j[0] not in done]
     print(f"{path.name}: {len(done)} done, {len(todo)} to run", flush=True)
     with ProcessPoolExecutor(workers) as ex, gzip.open(path, "at") as fh:
