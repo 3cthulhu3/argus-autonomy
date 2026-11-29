@@ -84,3 +84,24 @@ def test_worst_look_cover_is_one_for_a_small_fire_and_below_one_for_a_large_one(
     large = np.hypot(x - c, y + c) - 900.0
     assert tg.worst_look_cover(small, fc, 300.0) == 1.0
     assert tg.worst_look_cover(large, fc, 300.0) < 0.95
+
+
+def test_plan_geometry_ignores_extinguished_members_and_is_unchanged_otherwise():
+    w = a.make_world(FROZEN.world, 4, 30.0)
+    init = a.observe(w, 10.0, 0, FROZEN.drone, np.random.default_rng((4, 1)), full=True)
+    ens = a.prior_ensemble(w, init, FROZEN.filt, np.random.default_rng((4, 2)))
+    fc = FROZEN.world.front
+    pts0, c0 = tg.plan_geometry(ens, fc)
+    psibar = ens.psi.mean(axis=0)
+    assert np.array_equal(pts0, front_points(psibar, fc))        # all burning: the plain mean
+    dead = ens.copy()
+    dead.psi[0] = 1e6                                             # one member's fire has gone out
+    assert not (dead.psi.mean(axis=0) < 0).any()                  # the plain mean would be empty
+    pts1, c1 = tg.plan_geometry(dead, fc)
+    assert np.array_equal(pts1, front_points(ens.psi[1:].mean(axis=0), fc))
+    dead.psi[:] = 1e6
+    try:
+        tg.plan_geometry(dead, fc)
+        raise AssertionError("expected NoPlannedFire")
+    except tg.NoPlannedFire:
+        pass

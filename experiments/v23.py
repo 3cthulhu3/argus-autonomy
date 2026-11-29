@@ -53,10 +53,21 @@ def _json(o):
 
 
 def load(path: Path) -> list[dict]:
+    """Rows of a .jsonl.gz file. A run that was killed mid-write leaves a truncated gzip member and
+    possibly a partial last line; the complete rows before it are kept."""
     if not path.exists():
         return []
-    with gzip.open(path, "rt") as fh:
-        return [json.loads(line) for line in fh]
+    rows = []
+    try:
+        with gzip.open(path, "rt") as fh:
+            for line in fh:
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError:
+                    break
+    except (EOFError, OSError):
+        pass
+    return rows
 
 
 def _append(path: Path, fn, jobs, workers: int = 2):
@@ -235,6 +246,9 @@ def report():
     wt, wb = scen(rows, "T", "wind_err"), scen(rows, "B", "wind_err")
     out["E61"] = {"ratio": float(np.median(wt) / np.median(wb))}
     out["tie_share_in_matter_cycles"] = {"H": tie_share(rows, "H"), "T": tie_share(rows, "T")}
+    cyc = (15, 20, 25, 30, 35, 40)
+    out["D1_cycles_with_extinguished_members"] = {a: sum(r[f"{a}@{t}:n_out"] > 0 for r in rows for t in cyc) for a in ARMS}
+    out["D1_plan_fallbacks"] = {a: sum(bool(r[f"{a}@{t}:plan_fallback"]) for r in rows for t in cyc) for a in ARMS}
     out["arc_m_median"] = {a: float(np.median([r[f"{a}@{t}:arc_m"] for r in rows for t in (20, 25, 30, 35, 40)]))
                            for a in ARMS}
     rho_ok = out["E60"]["median_rho"] is not None

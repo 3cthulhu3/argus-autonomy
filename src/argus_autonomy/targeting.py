@@ -47,14 +47,28 @@ TARGET_LEAD_MIN = 30.0
 
 
 # --------------------------------------------------------------------------- planning geometry
+class NoPlannedFire(ValueError):
+    """No usable planned front this cycle (design doc §12, deviation D1)."""
+
+
 def plan_geometry(ens: Ensemble, fc: FrontConfig):
-    """Planned front (points on the zero contour of the ensemble-mean psi) and its centroid."""
-    psibar = ens.psi.mean(axis=0)
+    """Planned front (points on the zero contour of the mean psi over the members that still burn)
+    and its centroid.
+
+    Members whose fire has gone out carry psi >> 0 everywhere; one of them makes the plain mean
+    positive everywhere (held-out seed 23128). They say nothing about where the front is, so they
+    are left out. With every member burning this is exactly the ensemble mean of revision 3.
+    """
+    k = ens.psi.shape[0]
+    burning = (ens.psi < 0).reshape(k, -1).any(axis=1)
+    if not burning.any():
+        raise NoPlannedFire("no member burns")
+    psibar = ens.psi[burning].mean(axis=0) if not burning.all() else ens.psi.mean(axis=0)
     pts = front_points(psibar, fc)
     x, y = cell_xy(fc)
     inside = psibar < 0
     if not inside.any() or len(pts) == 0:
-        raise ValueError("ensemble-mean fire is empty")
+        raise NoPlannedFire("mean over burning members is empty")
     return pts, np.array([x[inside].mean(), y[inside].mean()])
 
 
@@ -184,14 +198,25 @@ def run_scenario_planned(cfg: ExperimentConfig, seed: int, arms=ARMS, n_cand: in
         rng_f = np.random.default_rng((seed, 3, METHODS.index("JE")))
         rng_r = np.random.default_rng((seed, 5))
         t = d.t_alert_min
-        last_bear, cycle = None, 0
+        last_bear, cycle, last_geom = None, 0, None
         for tc in checkpoints:
             ens.psi = model.advance(ens.psi, ens.inputs(), tc - t)
             random_walk(ens, f, tc - t, rng_f)
             t = tc
             if tc in times:
                 cycle += 1
-                pts, centre = plan_geometry(ens, fc)
+                n_out = int((~(ens.psi < 0).reshape(len(ens.psi), -1).any(axis=1)).sum())
+                try:
+                    pts, centre = plan_geometry(ens, fc)
+                    fallback = False
+                except NoPlannedFire:
+                    if last_geom is None:
+                        raise
+                    pts, centre = last_geom
+                    fallback = True
+                last_geom = (pts, centre)
+                rec[f"{arm}@{int(tc)}:n_out"] = n_out
+                rec[f"{arm}@{int(tc)}:plan_fallback"] = fallback
                 bear, cand = candidates(pts, centre, n_cand)
                 b_ci = choose_fixed(bear, cycle)
                 tie = False
