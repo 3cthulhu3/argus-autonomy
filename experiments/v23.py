@@ -35,7 +35,7 @@ SCREEN_RANGE, N_SCREEN = (23000, 23100), 26     # all eligible seeds in the rang
 HELDOUT_RANGE, N_HELDOUT = (23100, 24000), 150
 N_E60 = 50
 ISSUES, LEADS = (20, 30, 40), (15, 30)
-FROZEN_CAND: int | None = None           # set from the screening rule (§7) in the protocol commit
+FROZEN_CAND: int | None = 12             # chosen by the screening rule of §7 (results/v23_screen.md)
 
 
 def _cfg() -> ExperimentConfig:
@@ -237,11 +237,16 @@ def report():
     out["tie_share_in_matter_cycles"] = {"H": tie_share(rows, "H"), "T": tie_share(rows, "T")}
     out["arc_m_median"] = {a: float(np.median([r[f"{a}@{t}:arc_m"] for r in rows for t in (20, 25, 30, 35, 40)]))
                            for a in ARMS}
-    v = [("E56", out["T<B+30"]["p"] < 0.05), ("E57", out["T<H+30"]["p"] < 0.05), ("E58", out["T<R+30"]["p"] < 0.05),
-         ("E59", out["E59"]["ci95"][0] > 0),
-         ("E60", out["E60"]["median_rho"] is not None and out["E60"]["median_rho"] >= 0.3 and out["E60"]["sign"][2] < 0.05),
-         ("E61", out["E61"]["ratio"] <= 1.1)]
+    rho_ok = out["E60"]["median_rho"] is not None
+    v = [("E56", out["T<B+30"]["p"] < 0.05), ("E57", out["T<H+30"]["p"] < 0.05),
+         ("E58", out["T<R+30"]["ci95"][0] <= 0 <= out["T<R+30"]["ci95"][1]),
+         ("E59", out["E59"]["ci95"][0] <= 0),
+         ("E60", rho_ok and out["E60"]["sign"][2] < 0.05 and out["E60"]["median_rho"] < 0.3),
+         ("E61", out["E61"]["ratio"] <= 1.1), ("E62", out["R<B+30"]["p"] < 0.05)]
     out["verdicts"] = dict(v)
+    out["adopt_T"] = bool(out["T<B+30"]["p"] < 0.05 and out["T<H+30"]["p"] < 0.05 and out["T<R+30"]["p"] < 0.05
+                          and rho_ok and out["E60"]["median_rho"] >= 0.3 and out["E61"]["ratio"] <= 1.1)
+    out["adopt_R_over_B"] = bool(out["R<B+30"]["p"] < 0.05)
     (RES / "v23_heldout.json").write_text(json.dumps(out, indent=1, default=_json))
     print(json.dumps(out, indent=1, default=_json))
 
