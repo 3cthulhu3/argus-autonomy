@@ -241,7 +241,9 @@ def _e60_realised(ens: Ensemble, cand: np.ndarray, world, tc: float, d, f, land,
     out = np.empty(len(cand))
     for ci, at in enumerate(cand):
         obs = observe_at(world, tc, at, d, np.random.default_rng((seed, 1, cycle)))
-        e = analysis(ens.copy(), obs, land, d, f, update_inputs=True, rng=np.random.default_rng((seed, 7, cycle, ci)))
+        # common random numbers: every candidate's analysis uses the same perturbation stream, so the
+        # differences between candidates are not dominated by the stochastic EnKF's own noise
+        e = analysis(ens.copy(), obs, land, d, f, update_inputs=True, rng=np.random.default_rng((seed, 7, cycle)))
         out[ci] = base - sse(e)
     return out
 
