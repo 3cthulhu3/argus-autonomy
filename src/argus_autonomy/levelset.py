@@ -78,7 +78,7 @@ class Landscape:
         self.C = np.zeros((n, n)); self.B = np.ones((n, n)); self.E = np.zeros((n, n))
         self.rel = np.ones((n, n)); self.phis = np.zeros((n, n)); self.waf = np.zeros((n, n))
         self.t_r = np.zeros((n, n))
-        for c in rt.FUEL_CODES:
+        for c in rt.BEDS:            # every registered bed (Anderson models and site beds)
             m = self.fuel == c
             b = rt.BEDS[c]
             self.C[m], self.B[m], self.E[m] = b.C, b.B, b.E
@@ -96,7 +96,7 @@ class Landscape:
         m = np.asarray(m1h, float)
         m = np.broadcast_to(m.reshape(m.shape + (1, 1)) if m.ndim == 1 else m, (m.shape[0], n, n))
         r0 = np.zeros(m.shape); ir = np.zeros(m.shape)
-        for c in rt.FUEL_CODES:
+        for c in rt.BEDS:
             mask = self.fuel == c
             if mask.any():
                 r0[:, mask], ir[:, mask] = rt.no_wind_spread(c, m[:, mask])

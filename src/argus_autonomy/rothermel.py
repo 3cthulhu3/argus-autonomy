@@ -89,7 +89,19 @@ FUEL_MODELS: dict[int, FuelModel] = {
     9: FuelModel(9, "hardwood litter", 2.92, 0.41, 0.15, 0.0, 2500, 1500, 0.2, 0.25, 0.15, 7.5),
     10: FuelModel(10, "timber, litter and understory", 3.01, 2.0, 5.01, 2.0, 2000, 1500, 1.0, 0.25, 0.15, 7.9),
 }
-FUEL_CODES = (1, 2, 8, 9, 10)
+FUEL_CODES = (1, 2, 8, 9, 10)   # the Anderson models (tested against Anderson's table)
+
+# v2.4-real: site fuel beds that are not Anderson models (no reference table; not in FUEL_CODES).
+# 101: the RxCADRE 2012 S-unit grass bed as parameterised by Zhang et al. (2019, Fire Safety J. 105):
+#   1-h load 0.28 kg/m^2 (1.249 t/ac), SAV 9000 1/m (2743 1/ft), depth 0.2 m (0.656 ft).
+#   Not given there, fixed a priori: moisture of extinction 0.25 (Anderson's tall-grass model 3)
+#   and WAF 0.40 (unsheltered grass, as for model 1).
+_RX_LOAD_TAC = 0.28 * 2.20462 / 10.7639 / TONS_AC_TO_LB_FT2
+CUSTOM_MODELS: dict[int, FuelModel] = {
+    101: FuelModel(101, "RxCADRE S-unit grass (Zhang et al. 2019)", _RX_LOAD_TAC, 0.0, 0.0, 0.0,
+                   9000 * FT, 1500, 0.2 / FT, 0.25, 0.40, 0.0),
+}
+FUEL_MODELS.update(CUSTOM_MODELS)
 
 
 def _size_class(sav: float) -> int:
@@ -242,6 +254,6 @@ def flame_length_m(i_kwm) -> np.ndarray:
     return 0.0775 * np.power(np.maximum(np.asarray(i_kwm, float), 0.0), 0.46)
 
 
-__all__ = ["BEDS", "CHAIN_H_TO_M_MIN", "FUEL_CODES", "FUEL_MODELS", "FuelModel", "byram_intensity",
+__all__ = ["BEDS", "CHAIN_H_TO_M_MIN", "CUSTOM_MODELS", "FUEL_CODES", "FUEL_MODELS", "FuelModel", "byram_intensity",
            "effective_wind_ms", "flame_length_m", "no_wind_spread", "slope_factor", "spread_rate",
            "wind_factor"]
