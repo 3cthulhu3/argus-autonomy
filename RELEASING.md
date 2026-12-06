@@ -1,3 +1,16 @@
+# Releasing v2.4.0
+
+A results release: v2.4, the first test against measured fires (RxCADRE 2012 WASP; 1 of 5 expectations held). It also carries the v2.3.0 version DOI, which was on the unmerged branch `docs/doi-v2.3.0`; that branch is superseded and can be deleted.
+
+1. **Merge** the pull request `v2.4/real-data` → `main` with a merge commit, not a squash or rebase. The protocol commit c322ade must stay in `main`'s history, because it is the pre-registration record.
+2. **Check the date** in `CITATION.cff` (`date-released`); if the release happens on another day, it is corrected in step 4.
+3. **Release:** *Releases → Draft a new release*, tag `v2.4.0` on `main`, title "v2.4.0 — first test against measured fires: a pre-registered, mostly negative result". Zenodo archives it under the concept DOI 10.5281/zenodo.23326083.
+4. **Close the loop:** once Zenodo has minted the version DOI, add it to `CITATION.cff` (`doi:` and `identifiers`) and to the README's Citation section. Do not cut another release for this.
+
+The v2.2 draft protocol (fraternal twin) stays on its own draft pull request and is not part of this release.
+
+---
+
 # Releasing v2.3.0
 
 A results release: v2.3 (targeted observation, not adopted). It also carries v2.1.1, which was merged but never tagged.

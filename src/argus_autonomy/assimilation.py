@@ -227,6 +227,7 @@ class Obs:
     frp_log: float | None
     drone: np.ndarray | None   # (2,) position
     mask: np.ndarray | None    # (n, n) footprint
+    r_pts: np.ndarray | None = None   # (P,) per-point position error s.d. (m) used by the filter; None: f.r_perim_m
 
 
 def frp_density_log(psi: np.ndarray, i_b: np.ndarray, drone: np.ndarray, fc: FrontConfig,
@@ -405,6 +406,8 @@ def analysis(ens: Ensemble, obs: Obs, land: Landscape, d: DroneConfig, f: Filter
     p = len(obs.pts)
     y = np.zeros(hx.shape[1])
     r_diag = np.full(hx.shape[1], f.r_perim_m ** 2)
+    if obs.r_pts is not None:      # v2.4-real: range-dependent error of each point
+        r_diag[:p] = np.asarray(obs.r_pts, float) ** 2
     if obs.wind is not None:
         y[p:p + 2] = obs.wind
         y[p + 2] = obs.frp_log

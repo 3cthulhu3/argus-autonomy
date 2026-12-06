@@ -211,6 +211,31 @@ Seven expectations were committed before the held-out run (commit 4c0f9b8; one d
 
 Full tables and disclosures (an accidental interim look, a resumed run): [`results/v23_heldout.md`](results/v23_heldout.md).
 
+## v2.4: first test against measured fires (H3 not passed)
+
+v2.4 runs the v2.1 forecaster against measured fire fronts: airborne infrared maps of three RxCADRE 2012 prescribed burns (Eglin AFB, Florida), one about every 4 min, with GPS-timed ignition tracks and tower wind (public USDA Forest Service data; [`data/wasp/README.md`](data/wasp/README.md); design and protocol: [`docs/design/v2.4-real.md`](docs/design/v2.4-real.md)).
+
+**Screening changed the design.** On the screening burn (L2G), the v2.1 filter could not track the observed fire: its ensemble was far too narrow for the model's error. Every primary forecast therefore starts from the observed map:
+- **DI** keeps the prior inputs;
+- **PI** re-estimates wind, moisture and a spread factor with the ensemble Kalman filter at every pass.
+
+The protocol was frozen (commit c322ade) before the held-out burns ran. One of five expectations held. At a lead of 3 passes (~12 min):
+
+| | L1G (grass, fast) | L2F (pine, slow) | Verdict |
+|---|---|---|---|
+| PI beats DI (input estimation helps) | +0.94 [+0.02, +5.15] | +0.10 [+0.03, +0.91] | held |
+| DI beats persistence | −4.16 [−8.88, −0.57] | +0.02 [−0.79, +0.13] | not held |
+| PI beats extrapolation | −1.34 [−3.19, −0.34] | +0.36 [+0.23, +0.61] | not held |
+| PI's inputs physical | yes | no (moisture at its bound) | not held |
+| PI calibrated | no | no | not held |
+
+Values are median paired differences in normalised squared error (positive: the first forecaster is better), with 95 % block-bootstrap intervals.
+
+- **With full fire maps every 4 min, physics does not beat extrapolation at ~12 min across burns.** Input estimation does improve the physics forecast. On one burn it does so by trading moisture against the spread factor, so it is a skill result, not a measurement of the true inputs.
+- **The regime matters (post hoc).** On the slow forest burn, PI beats both persistence and extrapolation. On the fast grass burn, nothing does, and part of that burn's truth is suspect: with 4-min revisits, burning grass that cooled between passes is probably missed.
+
+Full tables and disclosures: [`results/v24w_heldout.md`](results/v24w_heldout.md).
+
 The [technical report](docs/report/report.pdf) gives the equations, the experimental protocol and the failure analysis for v1.0–v1.1 in full. Later versions are documented in their design documents under [`docs/design/`](docs/design/), each with its pre-registered protocol and results.
 
 ## Run it
@@ -243,6 +268,11 @@ python experiments/run_sweep.py --split heldout && (cd experiments && python ana
 # v2.3: where the drone looks (about 4 h on 2 cores, most of it the E60 diagnostic)
 python experiments/v23.py scan --range 23100 23700
 python experiments/v23.py heldout && python experiments/v23.py e60 && python experiments/v23.py report
+
+# v2.4: measured fires, RxCADRE 2012 WASP (about 2.5 h on 2 cores; grids are in data/wasp/)
+python experiments/v24_wasp.py run --burns L1G L2F --methods DI PI EX PE --out results/v24w_heldout.jsonl
+python experiments/v24_wasp.py run --burns L1G L2F --methods OL SO JE --out results/v24w_heldout_sec.jsonl
+python experiments/v24_wasp.py report results/v24w_heldout.jsonl results/v24w_heldout_sec.jsonl
 ```
 
 Every number in this README and in the report comes from the files these scripts write. Results are deterministic for a given seed.
@@ -253,6 +283,7 @@ Every number in this README and in the report comes from the files these scripts
 - **Independent per-cell sensor noise; illustrative sensor and decoy numbers.** v1.1 models persistent decoys, but the class-conditional sensor rates and the decoy mix are assumptions, not measurements. The results describe the method's behaviour, not field performance.
 - **Toy fire model in v1.x–v2.0.** The 25 m automaton is not Rothermel/FARSITE, and its spread parameters are not fitted to real fire data. v2.1's front world uses Rothermel and FARSITE's wavelet, but it is still a twin experiment: no spotting, crowning or fire–atmosphere coupling, and nothing in it is fitted to real fires.
 - **Simple safety monitor.** It is a checkable runtime invariant on a grid, not a formal reachability guarantee for continuous dynamics.
+- **v2.4 is not a drone test.** The fire maps come from a nadir airborne scanner, truth and observations come from the same sensor, the burns are low-intensity prescribed fires with strip ignition, fuel is uniform per burn, and two held-out burns are a minimal replication.
 - **No flight dynamics in v2.3.** Each look is a jump to the planned point within the 5-min cycle, the drone always finds the fire edge, and smoke never hides it. The look-selection result holds for that idealised sensor.
 - **One vehicle and a greedy one-step planner.** There is no multi-step lookahead and no multi-UAV coordination.
 - **One fire per scenario, static decoys.** Several simultaneous fires and moving heat sources are out of scope.
@@ -263,11 +294,12 @@ Every number in this README and in the report comes from the files these scripts
 See [`CITATION.cff`](CITATION.cff). Releases are archived on Zenodo:
 
 - all versions (concept DOI, resolves to the latest): [10.5281/zenodo.23326083](https://doi.org/10.5281/zenodo.23326083)
+- v2.3.0: [10.5281/zenodo.24663828](https://doi.org/10.5281/zenodo.24663828)
 - v2.1.0: [10.5281/zenodo.24189684](https://doi.org/10.5281/zenodo.24189684)
 - v2.0.0: [10.5281/zenodo.23496556](https://doi.org/10.5281/zenodo.23496556)
 - v1.1.0: [10.5281/zenodo.23438763](https://doi.org/10.5281/zenodo.23438763)
 
-Cite the version DOI when a result must be reproducible; the numbers in this README belong to v2.3.0. v2.1.1 (scenario-level statistics for v2.1) was merged but never tagged; v2.3.0 is the first release that contains it.
+Cite the version DOI when a result must be reproducible; the numbers in this README belong to v2.4.0. v2.1.1 (scenario-level statistics for v2.1) was merged but never tagged; v2.3.0 is the first release that contains it.
 
 ## License
 
