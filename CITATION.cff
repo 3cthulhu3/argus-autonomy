@@ -2,14 +2,17 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "argus-autonomy: wildfire detection, confirmation and response for a single UAV"
 type: software
-version: 2.3.0
-date-released: 2026-11-30
+version: 2.4.0
+date-released: 2026-12-06
 license: Apache-2.0
 doi: 10.5281/zenodo.23326083
 identifiers:
   - type: doi
     value: 10.5281/zenodo.23326083
     description: Concept DOI, all versions
+  - type: doi
+    value: 10.5281/zenodo.24663828
+    description: Version 2.3.0
   - type: doi
     value: 10.5281/zenodo.24189684
     description: Version 2.1.0
@@ -36,6 +39,9 @@ keywords:
   - level set method
   - adaptive observation
   - pre-registration
+  - prescribed fire
+  - airborne infrared
+  - RxCADRE
 abstract: >-
   Simulation study of a single UAV that fuses a coarse, stale satellite
   hotspot prior with noisy thermal measurements in a Bayesian occupancy
@@ -59,4 +65,11 @@ abstract: >-
   during tracking: a linear ETKF selector against a fixed, a random and a
   head-seeking sequence, with seven expectations pre-registered before the
   held-out run. The selector is not adopted (a negative result, reported in
-  full).
+  full). Version 2.4 is the first test against measured fires: airborne
+  infrared fire maps of RxCADRE 2012 prescribed burns, about one every 4 min.
+  After screening, forecasts start from the observed map, with prior inputs
+  or with inputs estimated by the ensemble Kalman filter; five expectations
+  were pre-registered before the held-out burns. One held: input estimation
+  improved ~12-minute forecasts over prior inputs on both held-out burns, but
+  the estimated inputs were not physically consistent on one burn, and no
+  physics forecast beat persistence or extrapolation on both.
