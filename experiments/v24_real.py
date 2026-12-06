@@ -31,7 +31,7 @@ from pathlib import Path
 
 import numpy as np
 from matplotlib.path import Path as MPath
-from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter
+from scipy.ndimage import binary_dilation, binary_fill_holes, distance_transform_edt, gaussian_filter
 from scipy.spatial.distance import directed_hausdorff
 
 from argus_autonomy.assimilation import DroneConfig, Ensemble, FilterConfig, Obs, _bound, analysis, random_walk
@@ -41,9 +41,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "rxcadre"
 BURN_ID = {"S5": 5, "S8": 8, "S9": 9}
 FUEL_CODE = 101
-BURNABLE_PAD_M = 5.0        # model fuel = polygon expanded by this (fire stops at the firebreak)
+BURNABLE_PAD_M = 0.0        # model fuel = the burn polygon (S8 pose fit: fire burns to the polygon edge, delta ~ 0)
 EDGE_DROP_M = 3.0           # front points this close to the polygon edge are not observations
-T0_AREA_M2 = 200.0          # t0: first time the burned area in the mask reaches this
+T0_AREA_M2 = 1000.0         # t0: first time the burned area in the mask reaches this (resolvable against sigma)
 END_FRAC = 0.90             # t_end: burned area in the mask reaches this share of its final value
 ISSUE_EVERY_S = 60.0
 LEADS_S = (30.0, 60.0)
@@ -68,8 +68,10 @@ class Burn:
     t_end: float
 
     def burned(self, t: float) -> np.ndarray:
+        """Burned set at time t: cells whose arrival is <= t, with enclosed holes filled. A cell enclosed by
+        the burned area is behind the front even if it never exceeded the temperature threshold."""
         with np.errstate(invalid="ignore"):
-            return self.arr <= t
+            return binary_fill_holes(self.arr <= t)
 
 
 def _seg_dist(px, py, a, b):
@@ -172,9 +174,12 @@ def prior_ensemble(b: Burn, f: FilterConfig, rng) -> Ensemble:
     psi0 = sdf(obs0)
     n = b.fc.n
     psi = np.empty((k, n, n))
+    a_obs = obs0.sum()
     for i in range(k):
         g = gaussian_filter(rng.standard_normal((n, n)), INIT_CORR_CELLS, mode="reflect")
         psi[i] = psi0 + INIT_SD_M * g / (g.std() + 1e-12)
+        if ((psi[i] < 0) & obs0).sum() < 0.5 * a_obs:      # the perturbation must not erase the observed fire
+            psi[i] = psi0
     ens = Ensemble(reinit(psi, 1.0), wind, m, la)
     _bound(ens)
     return ens
