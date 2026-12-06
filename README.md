@@ -294,6 +294,7 @@ Every number in this README and in the report comes from the files these scripts
 See [`CITATION.cff`](CITATION.cff). Releases are archived on Zenodo:
 
 - all versions (concept DOI, resolves to the latest): [10.5281/zenodo.23326083](https://doi.org/10.5281/zenodo.23326083)
+- v2.4.0: [10.5281/zenodo.24907468](https://doi.org/10.5281/zenodo.24907468)
 - v2.3.0: [10.5281/zenodo.24663828](https://doi.org/10.5281/zenodo.24663828)
 - v2.1.0: [10.5281/zenodo.24189684](https://doi.org/10.5281/zenodo.24189684)
 - v2.0.0: [10.5281/zenodo.23496556](https://doi.org/10.5281/zenodo.23496556)
