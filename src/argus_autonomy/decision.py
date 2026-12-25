@@ -21,11 +21,13 @@ import numpy as np
 from scipy.ndimage import binary_dilation, distance_transform_edt, label
 
 from .config import EMPTY, FIRE, WARM, DecoyConfig, MissionConfig, SPRTConfig
+from .georef import GeorefError, OffsetModel, OffsetProcess, OffsetTest, displaced_rates, sample_outcomes
 from .hypothesis import ALERT, CLEAR, UNDECIDED, MultiModelTest
 from .metrics import boundary_error, f1_iou
 from .perception import (
     OccupancyFilter,
     class_theta,
+    footprint,
     observe_close,
     observe_wide,
     satellite_prior,
@@ -166,7 +168,9 @@ def run_decision_mission(cfg: MissionConfig, method: str, family: str, seed: int
                          start_pos: tuple[int, int] | None = None,
                          start_remaining: int | None = None,
                          t_offset: int = 0,
-                         return_on_decision: bool = False) -> DecisionResult:
+                         return_on_decision: bool = False,
+                         georef: GeorefError | None = None,
+                         offset_model: OffsetModel | None = None) -> DecisionResult:
     """``sweep=True`` never decides: the mission flies to endurance with the
     pre-decision policy and logs the log-odds trajectory, so the decision of any
     threshold pair is recovered afterwards as a first-passage time
@@ -178,7 +182,10 @@ def run_decision_mission(cfg: MissionConfig, method: str, family: str, seed: int
     ``start_pos`` with ``start_remaining`` ticks of endurance; ``t_offset`` is the
     global tick of the first tick here, so fire steps stay on the global clock;
     ``return_on_decision`` hands control back the tick after ALERT or CLEAR instead
-    of flying home."""
+    of flying home.
+
+    v2.6 (None reproduces v1.x exactly): ``georef`` displaces every look by a shared
+    offset; ``offset_model`` makes the two-model test integrate that offset out."""
     dcfg = dcfg or DecoyConfig()
     sprt = sprt or SPRTConfig()
     if method not in METHODS:
@@ -206,6 +213,12 @@ def run_decision_mission(cfg: MissionConfig, method: str, family: str, seed: int
         known = sc.decoys if method == "OR" else None
         test = MultiModelTest.build(sc.prior, cfg, dcfg, sprt, sc.wind_dir, known)
         filt = None
+        if offset_model is not None:
+            test = OffsetTest.wrap(test, theta, offset_model, cfg.cell_m, cfg.dt_s)
+    if offset_model is not None and test is None:
+        raise ValueError("offset_model needs a two-model method")
+    offsets = None if georef is None else OffsetProcess(georef, cfg.cell_m, cfg.dt_s, seed)
+    wide_rates = np.stack([1 - theta, theta], axis=1)
 
     def belief() -> np.ndarray:
         return filt.prob if filt is not None else test.h1.prob(FIRE)
@@ -308,6 +321,10 @@ def run_decision_mission(cfg: MissionConfig, method: str, family: str, seed: int
             fire.step()
             (filt or test).predict()
 
+        e = None if offsets is None else offsets.step()
+        if offset_model is not None:
+            test.tick()
+
         if not rtb and (monitor.must_return(pos, remaining) or (decision == CLEAR and stop_on_clear)):
             rtb, close_target, hover = True, None, 0
             path = monitor.path_home(pos)
@@ -317,8 +334,13 @@ def run_decision_mission(cfg: MissionConfig, method: str, family: str, seed: int
             remaining -= 1
             hover -= 1
             if hover == 0:
-                fp, y = observe_close(class_map(fire.affected, sc.decoys), pos, close_lik,
-                                      dcfg.close_radius, rng)
+                if e is None:
+                    fp, y = observe_close(class_map(fire.affected, sc.decoys), pos, close_lik,
+                                          dcfg.close_radius, rng)
+                else:
+                    fp = footprint(pos, dcfg.close_radius, cfg.n)
+                    y = sample_outcomes(displaced_rates(class_map(fire.affected, sc.decoys), fp, e, close_lik,
+                                                        georef.mixing), rng)
                 seen[fp] = True
                 test.update_close(fp, y, close_lik)
                 log(t)
@@ -362,7 +384,12 @@ def run_decision_mission(cfg: MissionConfig, method: str, family: str, seed: int
             log(t)
             continue
 
-        fp, z = observe_wide(class_map(fire.affected, sc.decoys), pos, theta, cfg.sensor.radius, rng)
+        if e is None:
+            fp, z = observe_wide(class_map(fire.affected, sc.decoys), pos, theta, cfg.sensor.radius, rng)
+        else:
+            fp = footprint(pos, cfg.sensor.radius, cfg.n)
+            p_hit = displaced_rates(class_map(fire.affected, sc.decoys), fp, e, wide_rates, georef.mixing)[..., 1]
+            z = rng.random(p_hit.shape) < p_hit
         seen[fp] = True
         if filt is not None:
             filt.update(fp, z)

@@ -23,6 +23,7 @@ dev = ["pytest>=7", "matplotlib>=3.7", "imageio>=2.30"]
 
 [project.scripts]
 argus-demo = "argus_autonomy.cli:main"
+argus-brief = "argus_autonomy.brief:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
