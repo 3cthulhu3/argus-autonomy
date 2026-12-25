@@ -59,6 +59,8 @@ v1.1 changes the output from a map to a **decision with a time stamp**: ALERT (*
 
 <p align="center"><img src="media/det_curves.png" width="520" alt="Median time to correct alert against false-alert rate for three planners; the chosen operating points are marked"></p>
 
+> **These rates assume that the drone knows exactly where it looked.** With 5 m of georeferencing error per axis the adopted v1.2b test raises 4.3 % false alerts on decoys instead of 0.9 %, and 12.2 % with 10 m ([§ v2.6](#v26-when-the-drone-does-not-know-exactly-where-it-looked)). Every false-alert rate of v1.1–v2.0 shares that assumption.
+
 Held-out seeds, M3 (two-model test, CLEAR gate, close look) re-flown on-line at the chosen thresholds:
 
 | | v1.0 | v1.1, thresholds a priori | **v1.1, operating point** |
@@ -236,13 +238,34 @@ Values are median paired differences in normalised squared error (positive: the 
 
 Full tables and disclosures: [`results/v24w_heldout.md`](results/v24w_heldout.md).
 
+## v2.6: when the drone does not know exactly where it looked
+
+A drone without RTK places its readings metres from where they were taken, by an offset shared by the whole image and different from look to look. A static hot rock then seems to wander, and to a test whose evidence is growth, wandering looks like growth. v2.6 measures this and tests a repair ([`docs/design/v2.6-georeferencing.md`](docs/design/v2.6-georeferencing.md)). 57 500 simulated missions on fresh seeds; the protocol was committed before the run:
+
+| georeferencing error 10 m per axis | published test (v1.2b) | same test, threshold re-selected | **offset integrated out** |
+|---|---|---|---|
+| false alerts on decoys | 12.2 % (10.2–14.4) | 0.3 % (0.1–0.9) | **1.0 %** (0.5–1.8) |
+| slow fires (~2 m/min) dismissed, of 500 | 14 | 14 | **0** |
+| slow fires, median time to alert | 6.0 min | 10.7 min | **7.0 min** |
+| fast fires, median time to alert | 2.17 min | 3.00 min | 2.83 min |
+| decoy missions left undecided | 0.4 % | 0.9 % | 3.5 % |
+
+- **A higher threshold repairs the false alerts, not the missed fires.** Over all six error settings the published test dismissed 78 of 9000 real fires, the re-tuned one 90, and the offset-aware one ([`georef.py`](src/argus_autonomy/georef.py)) 8.
+- **Not adopted.** Five of seven expectations held. At 15 m, beyond the 10 m the test assumes, it left 5.5 % of decoy missions undecided against a pre-registered limit of 5 %.
+- **How a partly hot cell is read matters as much as the error.** Calling a 25 m cell hot because any pixel in it is hot raises the published test's false alerts to 32.5 %.
+
+**From fire maps to a brief.** [`arrival.py`](src/argus_autonomy/arrival.py) forecasts where a fire will be from its own last maps, without wind or fuel data, and `argus-brief` turns that into one page ([example](docs/examples/)). Judged by the cost of the decision it supports, on three measured burns that had been seen before (exploratory, [`docs/design/v2.6-arrival-value.md`](docs/design/v2.6-arrival-value.md)), one of five expectations held:
+- its probabilities are close to calibrated (0.48 forecast, 0.48 observed; 0.18, 0.14), while the physics forecast's are not (0.95 forecast, 0.12 observed on fast grass);
+- it does **not** make better decisions than physics on the slow forest burn;
+- when being caught costs 20 times more than withdrawing early, a fixed margin of 70–85 m for 12 minutes does about as well as any forecast.
+
 The [technical report](docs/report/report.pdf) gives the equations, the experimental protocol and the failure analysis for v1.0–v1.1 in full. Later versions are documented in their design documents under [`docs/design/`](docs/design/), each with its pre-registered protocol and results.
 
 ## Run it
 
 ```bash
 pip install -e ".[dev]"          # Python ≥ 3.10; numpy, scipy (+ matplotlib, imageio for figures)
-pytest -q                        # 117 tests: Bayes update, regression invariants, geofence, RTB, first passage, v2.0 layers, v2.1 Rothermel/level set/EnKF, v2.3 selector
+pytest -q                        # 144 tests: Bayes update, regression invariants, geofence, RTB, first passage, v2.0 layers, v2.1 Rothermel/level set/EnKF, v2.3 selector, v2.6 displaced looks and arrival forecast
 
 argus-demo --planner info-rate --seed 47 --gif mission.gif
 argus-demo --planner prior-lawnmower --condition degraded-prior --seed 68
@@ -273,6 +296,16 @@ python experiments/v23.py heldout && python experiments/v23.py e60 && python exp
 python experiments/v24_wasp.py run --burns L1G L2F --methods DI PI EX PE --out results/v24w_heldout.jsonl
 python experiments/v24_wasp.py run --burns L1G L2F --methods OL SO JE --out results/v24w_heldout_sec.jsonl
 python experiments/v24_wasp.py report results/v24w_heldout.jsonl results/v24w_heldout_sec.jsonl
+
+# v2.6: georeferencing error (about 5 h on 2 cores), decision value (about 1 h), E36 re-check (about 20 min)
+cd experiments
+python v26.py sweep && gzip -9 ../results/v26_sweep.jsonl && python v26.py select
+python v26.py heldout && gzip -9 ../results/v26_heldout.jsonl && python v26.py report
+python v26_value.py run && python v26_value.py report
+python recheck_e36.py && cd ..
+
+# one-page arrival brief from fire maps
+argus-brief docs/examples/l2f_maps.npz --horizon 12 --map 20 --assets docs/examples/assets.csv --out brief
 ```
 
 Every number in this README and in the report comes from the files these scripts write. Results are deterministic for a given seed.
@@ -300,7 +333,7 @@ See [`CITATION.cff`](CITATION.cff). Releases are archived on Zenodo:
 - v2.0.0: [10.5281/zenodo.23496556](https://doi.org/10.5281/zenodo.23496556)
 - v1.1.0: [10.5281/zenodo.23438763](https://doi.org/10.5281/zenodo.23438763)
 
-Cite the version DOI when a result must be reproducible; the numbers in this README belong to v2.4.0. v2.1.1 (scenario-level statistics for v2.1) was merged but never tagged; v2.3.0 is the first release that contains it.
+Cite the version DOI when a result must be reproducible; the numbers in this README up to § v2.4 belong to v2.4.0; § v2.6 is not yet in a release. v2.1.1 (scenario-level statistics for v2.1) was merged but never tagged; v2.3.0 is the first release that contains it.
 
 ## License
 
