@@ -1,0 +1,58 @@
+{
+  "map_min": 80.9,
+  "maps_used": 21,
+  "horizon_min": 12.0,
+  "burned_ha": 82.0476,
+  "expected_new_ha": 10.601434385620818,
+  "ha_at_level": {
+    "0.5": 0.0,
+    "0.2": 20.9844,
+    "0.05": 43.8624
+  },
+  "buffer_speed_m_min": {
+    "0.5": {
+      "moving": 0.0,
+      "slowing": 0.0,
+      "stalled": 0.0
+    },
+    "0.2": {
+      "moving": 2.5,
+      "slowing": 1.0,
+      "stalled": 1.0
+    },
+    "0.05": {
+      "moving": 7.0,
+      "slowing": 2.0,
+      "stalled": 2.0
+    }
+  },
+  "assets": [
+    {
+      "name": "Pumpe",
+      "east_m": 985.0,
+      "north_m": -880.0,
+      "distance_m": 21.633307652783934,
+      "p_within_horizon": 0.4195900373514627,
+      "burned": false,
+      "p20_after_min": 8.653323061113573
+    },
+    {
+      "name": "Trupp A",
+      "east_m": 700.0,
+      "north_m": -1000.0,
+      "distance_m": 64.62197768561404,
+      "p_within_horizon": 0.07411636917469337,
+      "burned": false,
+      "p20_after_min": 25.848791074245618
+    },
+    {
+      "name": "Wegkreuz",
+      "east_m": 600.0,
+      "north_m": -700.0,
+      "distance_m": 165.95180023127196,
+      "p_within_horizon": 0.02047089679864813,
+      "burned": false,
+      "p20_after_min": 66.38072009250878
+    }
+  ]
+}

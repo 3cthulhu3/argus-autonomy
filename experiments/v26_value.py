@@ -157,30 +157,34 @@ def cmd_report():
           "| comparison | burn | a | median cost difference [95 % block bootstrap] | better in |", "|---|---|---|---|---|"]
     held = {}
     for tag, x, y in (("V1", "age", "PI"), ("V2", "age", "BUF"), ("V3", "age", "dist"),
-                      ("", "age", "BUF*"), ("", "age", "EX"), ("", "dist", "PI"), ("", "dist", "BUF")):
+                      ("", "age", "BUF*"), ("", "age", "EX"), ("", "dist", "PI"), ("", "dist", "BUF"),
+                      ("post hoc", "DI", "age"), ("post hoc", "PI", "BUF")):
         for burn in BURNS:
             for a in (0.1, 0.2):
                 md, lo, hi, w, n = paired(rows, burn, x, y, 3, ALPHAS.index(a))
                 L.append(f"| {tag + ': ' if tag else ''}{x} vs {y} | {burn} | {a:g} | {md:+.2f} [{lo:+.2f}, {hi:+.2f}] | {w}/{n} |")
-                if tag and burn in TESTED:
+                if tag in ("V1", "V2", "V3") and burn in TESTED:
                     held.setdefault(tag, []).append(bool(lo > 0))
-    L += ["", "## Calibration of `age` and `PI`, lead 3", "",
+    L += ["", "## Calibration, lead 3", "",
           "| burn | arm | " + " | ".join(f"{lo:g}-{min(hi, 1):g}" for lo, hi in zip(CAL_EDGES[:-1], CAL_EDGES[1:])) + " |",
           "|---" * (len(CAL_EDGES) + 1) + "|"]
     ok4 = []
     for burn in BURNS:
-        for arm in ("age", "PI"):
+        for arm in ("age", "DI", "PI"):
             rr = [r for r in rows if r["burn"] == burn and r["arm"] == arm and r["lead"] == 3]
             n, y, p = (np.sum([r[q] for r in rr], axis=0) for q in ("cal_n", "cal_y", "cal_p"))
             L.append(f"| {burn} | {arm} | " + " | ".join(
                 f"{pi / ni:.2f} → {yi / ni:.2f}" if ni else "–" for ni, yi, pi in zip(n, y, p)) + " |")
             if arm == "age" and burn in TESTED:
-                f = y / np.maximum(n, 1)
-                ok4 += [0.05 <= f[2] <= 0.45, 0.2 <= f[3] <= 0.8]
+                for i, lo, hi in ((2, 0.05, 0.45), (3, 0.2, 0.8)):
+                    ok4.append(None if n[i] == 0 else bool(lo <= y[i] / n[i] <= hi))      # None: no such forecast
     med = {m: np.median([v for k, v in costs(rows, "L1G", m, 3, ALPHAS.index(0.5)).items() if k >= 0]) for m in ARMS}
-    verdict = {t: all(v) for t, v in held.items()} | {"V4": all(ok4), "V5": all(med[m] >= 1 for m in ARMS if m != "BUF*")}
+    verdict = {t: all(v) for t, v in held.items()} | {"V4": None if None in ok4 else all(ok4), "V5": all(med[m] >= 1 for m in ARMS if m != "BUF*")}
     L += ["", "Each cell: mean forecast → observed share burned.", "", "## Expectations", ""]
-    L += [f"- {t}: {'held' if v else 'not held'}" for t, v in sorted(verdict.items())]
+    L += [f"- {t}: " + ("held" if v else "not held" if v is not None else
+                        f"not decided: one of the four cells is empty (no such forecast was issued); "
+                        f"{sum(x is True for x in ok4)} of the other {sum(x is not None for x in ok4)} are inside their range")
+          for t, v in sorted(verdict.items())]
     (RES / "v26_value.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 

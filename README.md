@@ -27,7 +27,7 @@ Against the strongest baseline (prior-lawnmower), paired on identical seeds:
 - info-rate confirms the fire earlier in **99/100** seeds (median −1.5 min, Wilcoxon *p* < 10⁻¹⁶);
 - its perimeter error is lower in **91/100** seeds.
 
-Cells are 25 m, so a median perimeter error of 18 m is below one cell. Across all 900 benchmark missions there were **0 geofence violations** and **900/900 returns to base**, each with ≥ 7 ticks (70 s) of reserve.
+Cells are 25 m, so a median perimeter error of 18 m is below one cell. Across all 900 benchmark missions there were **0 geofence violations** and **900/900 returns to base**, each with ≥ 7 ticks (70 s) of reserve. Wind spreads the fire in these missions but does not push the drone, so this is a calm-air result: it says nothing about returning against a headwind.
 
 Full table, all three conditions: [`results/summary.md`](results/summary.md).
 
@@ -279,7 +279,7 @@ Every number in this README and in the report comes from the files these scripts
 
 ## Scope and honest limitations
 
-- **2-D grid world.** No vehicle dynamics, wind on the aircraft, terrain, smoke occlusion or communication loss.
+- **2-D grid world.** No vehicle dynamics, wind on the aircraft, terrain, smoke occlusion or communication loss. Every "returned to base" count in this README is therefore a calm-air count.
 - **Independent per-cell sensor noise; illustrative sensor and decoy numbers.** v1.1 models persistent decoys, but the class-conditional sensor rates and the decoy mix are assumptions, not measurements. The results describe the method's behaviour, not field performance.
 - **Toy fire model in v1.x–v2.0.** The 25 m automaton is not Rothermel/FARSITE, and its spread parameters are not fitted to real fire data. v2.1's front world uses Rothermel and FARSITE's wavelet, but it is still a twin experiment: no spotting, crowning or fire–atmosphere coupling, and nothing in it is fitted to real fires.
 - **Simple safety monitor.** It is a checkable runtime invariant on a grid, not a formal reachability guarantee for continuous dynamics.
