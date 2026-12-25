@@ -137,7 +137,7 @@ Two new layers sit on either side of the v1.2b decision test, which is reused un
 - **A 10-minute detection target is met only with continuous coverage and about 0.64 km² per dock.** Once the drone is over the fire, confirmation takes about a minute; the rest is revisit time.
 
 **Respond** ([`response.py`](src/argus_autonomy/response.py), [`suppression.py`](src/argus_autonomy/suppression.py)).
-- *Brief and forecast.* At ALERT the estimator's belief becomes a brief: position, area, extent, heading and distance from the dock. It comes with an ensemble forecast of the affected area at +15 and +30 min. The ensemble beats the estimator's own prediction on Brier score in 332 of 396 alerts, and its envelope contains every truly affected cell, but it over-predicts the area about 2.5×.
+- *Brief and forecast.* At ALERT the estimator's belief becomes a brief: position, area, extent, heading and distance from the dock. It comes with an ensemble forecast of the affected area at +15 and +30 min. **Corrected in v2.6:** v2.0 reported that this ensemble beats the estimator's own prediction in 332 of 396 alerts. That verdict came from a score that rewards spreading probability widely. With squared error summed over the map, on the same forecasts, the ensemble is *worse* in 353 of 396 at +30 min with the wind known, and better only when the wind is assumed calm (240 of 396) ([`results/recheck_e36.md`](results/recheck_e36.md)). Its envelope contains every truly affected cell in the median alert because it over-predicts the area about 2.5×.
 - *Can a drone from the dock knock it down?* A closed-form model answers this, because the 25 m grid is too coarse to simulate suppression. It combines Byram intensity and flame length, Anderson's fire shape, Penney et al.'s critical water flow and a momentum-theory multirotor. Coupled to the patrol's measured latencies for slow fires (~2 m/min), one 40 L drone contains the fire in **2 %** of cases, and two drones with continuous coverage in **8 %**. Doubling pack energy changes nothing, because payload is not the constraint: in the model, a 2 m/min fire must be alerted within about 10 min and lie within about 1 km of the dock.
 
 **Where it breaks.** Slow fires are where a payload could matter, and they are also where the test is weakest. Their growth is the test's only evidence, so confirmation takes about 12 min instead of 1, and 0.5–1.5 % of real slow fires were CLEARed. Suppression therefore remains a research item, and nothing here claims autonomous fire suppression. The measured product of the response layer is the brief and the forecast.
@@ -171,7 +171,7 @@ Eight expectations were committed before the held-out run; all eight held. At +3
 
 **Two findings on method:**
 - The normal-wind-component formulation of WRF-SFIRE, written as a level set, halves the head speed of a point ignition (8.8 instead of 16.5 m/min), and a naive upwind scheme hides it.
-- v2.0's forecast score is not proper. Averaging the Brier over each forecast's own relevant set reverses the verdict here, and it also decided v2.0's E36, which is flagged for re-checking.
+- v2.0's forecast score is not proper. Averaging the Brier over each forecast's own relevant set reverses the verdict here, and it also decided v2.0's E36. The re-check in v2.6 reversed that verdict too ([`results/recheck_e36.md`](results/recheck_e36.md)).
 
 ## Method
 
