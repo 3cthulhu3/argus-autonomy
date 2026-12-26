@@ -251,7 +251,7 @@ A drone without RTK places its readings metres from where they were taken, by an
 | decoy missions left undecided | 0.4 % | 0.9 % | 3.5 % |
 
 - **A higher threshold repairs the false alerts, not the missed fires.** Over all six error settings the published test dismissed 78 of 9000 real fires, the re-tuned one 90, and the offset-aware one ([`georef.py`](src/argus_autonomy/georef.py)) 8.
-- **Not adopted.** Five of seven expectations held. At 15 m, beyond the 10 m the test assumes, it left 5.5 % of decoy missions undecided against a pre-registered limit of 5 %.
+- **Not adopted.** Five of seven expectations held. At 15 m, beyond the 10 m the test assumes, it left 5.5 % of decoy missions undecided against a limit of 5 % fixed before the run. The protocol was committed before the held-out runs but published only afterwards, so this is not a public pre-registration.
 - **How a partly hot cell is read matters as much as the error.** Calling a 25 m cell hot because any pixel in it is hot raises the published test's false alerts to 32.5 %.
 
 **From fire maps to a brief.** [`arrival.py`](src/argus_autonomy/arrival.py) forecasts where a fire will be from its own last maps, without wind or fuel data, and `argus-brief` turns that into one page ([example](docs/examples/)). Judged by the cost of the decision it supports, on three measured burns that had been seen before (exploratory, [`docs/design/v2.6-arrival-value.md`](docs/design/v2.6-arrival-value.md)), one of five expectations held:
@@ -333,7 +333,7 @@ See [`CITATION.cff`](CITATION.cff). Releases are archived on Zenodo:
 - v2.0.0: [10.5281/zenodo.23496556](https://doi.org/10.5281/zenodo.23496556)
 - v1.1.0: [10.5281/zenodo.23438763](https://doi.org/10.5281/zenodo.23438763)
 
-Cite the version DOI when a result must be reproducible; the numbers in this README up to § v2.4 belong to v2.4.0; § v2.6 is not yet in a release. v2.1.1 (scenario-level statistics for v2.1) was merged but never tagged; v2.3.0 is the first release that contains it.
+Cite the version DOI when a result must be reproducible; the numbers in this README up to § v2.4 belong to v2.4.0 and earlier; § v2.6 and the corrections marked "v2.6" belong to v2.6.0. There is no v2.5 release: that number is reserved for the active-front test, whose protocol is on the branch `design/v2.5-active-front`. v2.1.1 (scenario-level statistics for v2.1) was merged but never tagged; v2.3.0 is the first release that contains it.
 
 ## License
 
