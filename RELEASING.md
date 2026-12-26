@@ -1,3 +1,16 @@
+# Releasing v2.6.0
+
+A correction and results release. It withdraws v2.0's "332 of 396" forecast verdict (E36) and states the georeferencing assumption behind every false-alert rate of v1.1-v2.0. There is no v2.5 release: that number belongs to the active-front test, which has no result yet.
+
+1. **Merge** the pull request `release/v2.6.0` → `main` with a merge commit. The v2.6 results are already in `main` (pull request #18).
+2. **Check the date** in `CITATION.cff` (`date-released`); if the release happens on another day, it is corrected in step 4.
+3. **Release:** *Releases → Draft a new release*, tag `v2.6.0` on `main`, title "v2.6.0 — two corrections: georeferencing error and the v2.0 forecast verdict". Zenodo archives it under the concept DOI 10.5281/zenodo.23326083.
+4. **Close the loop:** once Zenodo has minted the version DOI, add it to `CITATION.cff` (`identifiers`) and to the README's Citation section. Do not cut another release for this.
+
+The v2.2 draft protocol is in `main` since pull request #15, but it is not frozen and is not a result of this release.
+
+---
+
 # Releasing v2.4.0
 
 A results release: v2.4, the first test against measured fires (RxCADRE 2012 WASP; 1 of 5 expectations held). It also carries the v2.3.0 version DOI, which was on the unmerged branch `docs/doi-v2.3.0`; that branch is superseded and can be deleted.

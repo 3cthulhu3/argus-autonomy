@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "argus-autonomy: wildfire detection, confirmation and response for a single UAV"
 type: software
-version: 2.4.0
-date-released: 2026-12-06
+version: 2.6.0
+date-released: 2026-12-26
 license: Apache-2.0
 doi: 10.5281/zenodo.23326083
 identifiers:
@@ -75,4 +75,13 @@ abstract: >-
   were pre-registered before the held-out burns. One held: input estimation
   improved ~12-minute forecasts over prior inputs on both held-out burns, but
   the estimated inputs were not physically consistent on one burn, and no
-  physics forecast beat persistence or extrapolation on both.
+  physics forecast beat persistence or extrapolation on both. Version 2.6
+  corrects two published results. The false-alert rates of versions 1.1 to 2.0
+  assume that the drone knows exactly where it looked: in simulation, 10 m of
+  georeferencing error per axis raises them from 0.9 % to 12.2 %. The v2.0
+  verdict that the ensemble forecast beats the estimator's own prediction
+  (332 of 396 alerts) is withdrawn: under a proper score it is worse in 353 of
+  396 at +30 min with the wind known. A test that integrates the offset out is
+  reported but not adopted. The v2.6 expectations were committed before the
+  held-out runs but published only afterwards, so they are not a public
+  pre-registration.
